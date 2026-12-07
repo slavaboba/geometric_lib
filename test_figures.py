@@ -273,14 +273,51 @@ class TriangleUnexpectedInputTestCase(unittest.TestCase):
 
 
 class CleanResult(unittest.TextTestResult):
+    FIGURE_TO_FILE = {
+        "Circle": "circle.py",
+        "Square": "square.py",
+        "Rectangle": "rectangle.py",
+        "Triangle": "triangle.py",
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._last_figure = None
+
     def _short(self, test):
         try:
             return test.id().split(".")[-1]
         except Exception:
             return str(test)
 
+    def _figure_of(self, test):
+        try:
+            cls_name = test.id().split(".")[-2]
+        except Exception:
+            return ""
+        for fig in ("Circle", "Square", "Rectangle", "Triangle"):
+            if cls_name.startswith(fig):
+                return fig
+        return cls_name
+
+    def _maybe_print_header(self, test):
+        fig = self._figure_of(test)
+        if self._last_figure is not None and fig != self._last_figure:
+            # три пустые строки между фигурами
+            self.stream.writeln()
+            self.stream.writeln()
+            self.stream.writeln()
+        if fig != self._last_figure:
+            # заголовок с именем тестируемого файла
+            filename = self.FIGURE_TO_FILE.get(fig, f"{fig.lower()}.py")
+            self.stream.writeln(f"=== {filename} ===")
+        self._last_figure = fig
+
     def startTest(self, test):
+        # Не вызываем super(), чтобы база не печатала
+        # "test_x (module.Class.test_x) ... " перед нашей строкой.
         self.testsRun += 1
+        self._maybe_print_header(test)
 
     def _silent_super(self, method_name, *args):
         old_show_all = self.showAll
