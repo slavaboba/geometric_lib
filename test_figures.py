@@ -8,11 +8,17 @@ import rectangle
 import triangle
 
 
+# ===========================================================================
+# Вспомогательная проверка: результат должен быть вещественным числом
+# ===========================================================================
+def assert_is_real_number(testcase, value):
+    testcase.assertIsInstance(value, numbers.Real)
+    testcase.assertFalse(isinstance(value, bool))
 
 
-
-
-
+# ===========================================================================
+# БАЗОВЫЕ ТЕСТЫ
+# ===========================================================================
 class CircleTestCase(unittest.TestCase):
     def test_area(self):
         self.assertAlmostEqual(circle.area(5), math.pi * 25)
@@ -71,13 +77,9 @@ class TriangleTestCase(unittest.TestCase):
             triangle.area(1, 2, 10)
 
 
-
-
-
-
-
-
-
+# ===========================================================================
+# НЕОЖИДАННЫЕ ВХОДЫ: Circle
+# ===========================================================================
 class CircleUnexpectedInputTestCase(unittest.TestCase):
     def test_string_radius(self):
         with self.assertRaises((TypeError, ValueError)):
@@ -123,13 +125,9 @@ class CircleUnexpectedInputTestCase(unittest.TestCase):
         self.assertIsInstance(res, float)
 
 
-
-
-
-
-
-
-
+# ===========================================================================
+# НЕОЖИДАННЫЕ ВХОДЫ: Square
+# ===========================================================================
 class SquareUnexpectedInputTestCase(unittest.TestCase):
     def test_string_side(self):
         with self.assertRaises((TypeError, ValueError)):
@@ -169,16 +167,13 @@ class SquareUnexpectedInputTestCase(unittest.TestCase):
 
     def test_float_side_ok(self):
         res = square.area(2.5)
+        assert_is_real_number(self, res)
         self.assertAlmostEqual(res, 6.25)
 
 
-
-
-
-
-
-
-
+# ===========================================================================
+# НЕОЖИДАННЫЕ ВХОДЫ: Rectangle
+# ===========================================================================
 class RectangleUnexpectedInputTestCase(unittest.TestCase):
     def test_string_sides(self):
         with self.assertRaises((TypeError, ValueError)):
@@ -214,6 +209,7 @@ class RectangleUnexpectedInputTestCase(unittest.TestCase):
 
     def test_float_sides_ok(self):
         res = rectangle.area(2.5, 4.0)
+        assert_is_real_number(self, res)
         self.assertAlmostEqual(res, 10.0)
 
     def test_nan_side(self):
@@ -221,13 +217,9 @@ class RectangleUnexpectedInputTestCase(unittest.TestCase):
             rectangle.area(float("nan"), 4)
 
 
-
-
-
-
-
-
-
+# ===========================================================================
+# НЕОЖИДАННЫЕ ВХОДЫ: Triangle
+# ===========================================================================
 class TriangleUnexpectedInputTestCase(unittest.TestCase):
     def test_string_sides(self):
         with self.assertRaises((TypeError, ValueError)):
@@ -255,6 +247,7 @@ class TriangleUnexpectedInputTestCase(unittest.TestCase):
 
     def test_float_sides_ok(self):
         res = triangle.area(3.0, 4.0, 5.0)
+        assert_is_real_number(self, res)
         self.assertAlmostEqual(res, 6.0)
 
     def test_nan_side(self):
@@ -266,5 +259,70 @@ class TriangleUnexpectedInputTestCase(unittest.TestCase):
             triangle.area(0, 0, 0)
 
 
+# ===========================================================================
+# Раннер с чистым выводом: без скобок, без дублей
+# ===========================================================================
+class CleanResult(unittest.TextTestResult):
+    def _short(self, test):
+        try:
+            return test.id().split(".")[-1]
+        except Exception:
+            return str(test)
+
+    def _silent_super(self, method_name, *args):
+        """Вызвать базовый метод, подавив его печать (но сохранив счётчики)."""
+        old_show_all = self.showAll
+        old_dots = self.dots
+        self.showAll = False
+        self.dots = 0
+        try:
+            getattr(super(), method_name)(*args)
+        finally:
+            self.showAll = old_show_all
+            self.dots = old_dots
+
+    def _print_failure_header(self, label, test):
+        self.stream.writeln(f"{label}: {self._short(test)}")
+        self.stream.writeln("-" * 70)
+
+    def addSuccess(self, test):
+        self._silent_super("addSuccess", test)
+        self.stream.writeln(f"{self._short(test)} ... ok")
+
+    def addFailure(self, test, err):
+        self._silent_super("addFailure", test, err)
+        self.stream.writeln(f"{self._short(test)} ... FAIL")
+
+    def addError(self, test, err):
+        self._silent_super("addError", test, err)
+        self.stream.writeln(f"{self._short(test)} ... ERROR")
+
+    def addSkip(self, test, reason):
+        self._silent_super("addSkip", test, reason)
+        self.stream.writeln(f"{self._short(test)} ... skipped")
+
+    def printFailures(self):
+        if not self.failures:
+            return
+        self.stream.writeln("=" * 70)
+        for test, err in self.failures:
+            self._print_failure_header("FAIL", test)
+            self.stream.writeln(err)
+        self.stream.writeln()
+
+    def printErrors(self):
+        if not self.errors:
+            return
+        self.stream.writeln("=" * 70)
+        for test, err in self.errors:
+            self._print_failure_header("ERROR", test)
+            self.stream.writeln(err)
+        self.stream.writeln()
+
+
 if __name__ == "__main__":
-    unittest.main()
+    loader = unittest.TestLoader()
+    suite = loader.loadTestsFromModule(__import__(__name__))
+    runner = unittest.TextTestRunner(resultclass=CleanResult, verbosity=2)
+    result = runner.run(suite)
+    raise SystemExit(0 if result.wasSuccessful() else 1)
