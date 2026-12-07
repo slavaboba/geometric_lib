@@ -8,17 +8,16 @@ import rectangle
 import triangle
 
 
-# ===========================================================================
-# Вспомогательная проверка: результат должен быть вещественным числом
-# ===========================================================================
+
+
+
 def assert_is_real_number(testcase, value):
     testcase.assertIsInstance(value, numbers.Real)
     testcase.assertFalse(isinstance(value, bool))
 
 
-# ===========================================================================
-# БАЗОВЫЕ ТЕСТЫ
-# ===========================================================================
+
+
 class CircleTestCase(unittest.TestCase):
     def test_area(self):
         self.assertAlmostEqual(circle.area(5), math.pi * 25)
@@ -77,9 +76,12 @@ class TriangleTestCase(unittest.TestCase):
             triangle.area(1, 2, 10)
 
 
-# ===========================================================================
-# НЕОЖИДАННЫЕ ВХОДЫ: Circle
-# ===========================================================================
+
+
+
+
+
+
 class CircleUnexpectedInputTestCase(unittest.TestCase):
     def test_string_radius(self):
         with self.assertRaises((TypeError, ValueError)):
@@ -125,9 +127,11 @@ class CircleUnexpectedInputTestCase(unittest.TestCase):
         self.assertIsInstance(res, float)
 
 
-# ===========================================================================
-# НЕОЖИДАННЫЕ ВХОДЫ: Square
-# ===========================================================================
+
+
+
+
+
 class SquareUnexpectedInputTestCase(unittest.TestCase):
     def test_string_side(self):
         with self.assertRaises((TypeError, ValueError)):
@@ -171,9 +175,11 @@ class SquareUnexpectedInputTestCase(unittest.TestCase):
         self.assertAlmostEqual(res, 6.25)
 
 
-# ===========================================================================
-# НЕОЖИДАННЫЕ ВХОДЫ: Rectangle
-# ===========================================================================
+
+
+
+
+
 class RectangleUnexpectedInputTestCase(unittest.TestCase):
     def test_string_sides(self):
         with self.assertRaises((TypeError, ValueError)):
@@ -217,9 +223,10 @@ class RectangleUnexpectedInputTestCase(unittest.TestCase):
             rectangle.area(float("nan"), 4)
 
 
-# ===========================================================================
-# НЕОЖИДАННЫЕ ВХОДЫ: Triangle
-# ===========================================================================
+
+
+
+
 class TriangleUnexpectedInputTestCase(unittest.TestCase):
     def test_string_sides(self):
         with self.assertRaises((TypeError, ValueError)):
@@ -259,9 +266,12 @@ class TriangleUnexpectedInputTestCase(unittest.TestCase):
             triangle.area(0, 0, 0)
 
 
-# ===========================================================================
-# Раннер с чистым выводом: без скобок, без дублей
-# ===========================================================================
+
+
+
+
+
+
 class CleanResult(unittest.TextTestResult):
     def _short(self, test):
         try:
@@ -269,8 +279,10 @@ class CleanResult(unittest.TextTestResult):
         except Exception:
             return str(test)
 
+    def startTest(self, test):
+        self.testsRun += 1
+
     def _silent_super(self, method_name, *args):
-        """Вызвать базовый метод, подавив его печать (но сохранив счётчики)."""
         old_show_all = self.showAll
         old_dots = self.dots
         self.showAll = False
@@ -318,6 +330,10 @@ class CleanResult(unittest.TextTestResult):
             self._print_failure_header("ERROR", test)
             self.stream.writeln(err)
         self.stream.writeln()
+
+
+
+
 
 
 if __name__ == "__main__":
